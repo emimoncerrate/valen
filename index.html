@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Knight Who Swore to One Queen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    /* ---- Design: soft gold, romantic medieval, candlelit ---- */
+    :root {
+      --bg-dark: #0f0c1a;
+      --bg-gradient-end: #1a1525;
+      --gold: #c9a227;
+      --gold-light: #e8d48b;
+      --gold-glow: rgba(201, 162, 39, 0.4);
+      --crimson: #8b2942;
+      --cream: #f5f0e6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Cinzel', serif;
+    }
+
+    body {
+      background: linear-gradient(180deg, var(--bg-dark) 0%, var(--bg-gradient-end) 50%, #0f0c1a 100%);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Full-screen storybook container */
+    .storybook {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    /* Scene wrapper: one visible at a time */
+    .scene {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+
+    .scene.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .scene.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Panel image: centered, elevated, golden frame */
+    .panel-wrap {
+      max-width: min(90vw, 720px);
+      margin-bottom: 2rem;
+      padding: 8px;
+      background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 50%, var(--gold) 100%);
+      border-radius: 8px;
+      box-shadow: 0 0 40px var(--gold-glow), 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .panel-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      vertical-align: middle;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: 'Cinzel', serif;
+      font-weight: 600;
+      font-size: 1rem;
+      padding: 0.75rem 1.75rem;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      background: linear-gradient(180deg, #e8d48b 0%, #c9a227 50%, #a68520 100%);
+      color: #1a1525;
+      box-shadow: 0 4px 20px var(--gold-glow);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 6px 28px var(--gold-glow);
+    }
+
+    .btn-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      align-items: center;
+      margin-top: 0.5rem;
+    }
+
+    /* Scene 4: proposal text above buttons */
+    .proposal-text {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      color: var(--gold-light);
+      margin-bottom: 1.25rem;
+      text-align: center;
+    }
+
+    /* NO button: will be repositioned by JS */
+    #btn-no {
+      position: relative;
+      background: linear-gradient(180deg, #6b5b6b 0%, #4a3f4a 100%);
+      color: var(--cream);
+      transition: left 0.35s ease, top 0.35s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Acceptance view: celebration image + final sentence (shown after YES) */
+    .acceptance-view {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .acceptance-view.visible {
+      display: flex;
+    }
+
+    .acceptance-view .panel-wrap {
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .acceptance-view.visible .panel-wrap {
+      opacity: 1;
+    }
+
+    /* Final message (after YES): same font as proposal */
+    .final-message-inline {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.75rem, 5vw, 2.5rem);
+      color: var(--gold-light);
+      text-align: center;
+      line-height: 1.6;
+      margin-top: 1.25rem;
+      margin-bottom: 0;
+      opacity: 0;
+      transition: opacity 1s ease;
+      text-shadow: 0 0 30px var(--gold-glow), 0 0 60px rgba(201, 162, 39, 0.3);
+    }
+
+    .final-message-inline.visible {
+      opacity: 1;
+    }
+
+    /* Rose petals container */
+    #petals {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .petal {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 50% 50% 50% 0;
+      background: linear-gradient(135deg, #e8a0a0 0%, #c76b6b 50%, #8b2942 100%);
+      opacity: 0.85;
+      transform-origin: center center;
+      animation: fall linear forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="storybook">
+    <!-- Scene 1 -->
+    <div class="scene active" data-scene="1">
+      <div class="panel-wrap">
+        <img src="assets/comic_panel_1-13376a29-813f-48d1-956d-925ac23124a3.png" alt="The kingdom under the stars.">
+      </div>
+      <button type="button" class="btn" data-next>Continue the Tale</button>
+    </div>
+
+    <!-- Scene 2 -->
+    <div class="scene" data-scene="2">
+      <div class="panel-wrap">
+        <img src="assets/comic_panel_2-de0e0878-f3e4-4843-9f18-f0e489054258.png" alt="Dame Emilion of the Crimson Rose.">
+      </div>
+      <button type="button" class="btn" data-next>Next</button>
+    </div>
+
+    <!-- Scene 3 -->
+    <div class="scene" data-scene="3">
+      <div class="panel-wrap">
+        <img src="assets/comic_panel_3-e3ba218b-3891-4efb-ae14-18ae569819ee.png" alt="Queen Ashlynn the Radiant.">
+      </div>
+      <button type="button" class="btn" data-next>Next</button>
+    </div>
+
+    <!-- Scene 4: Proposal -->
+    <div class="scene" data-scene="4">
+      <div class="panel-wrap" id="proposal-panel">
+        <img src="assets/comic_panel_4-05a32a26-d15a-4dac-b678-79d94b7deb78.png" alt="The knight's proposal.">
+      </div>
+      <div class="proposal-ui" id="proposal-ui">
+        <p class="proposal-text">Wilt thou be my Valentine?</p>
+        <div class="btn-wrap" id="proposal-buttons">
+          <button type="button" class="btn" id="btn-yes">Aye, My Loyal Knight</button>
+          <button type="button" class="btn" id="btn-no">Nay</button>
+        </div>
+      </div>
+      <div class="acceptance-view" id="acceptance-view">
+        <div class="panel-wrap">
+          <img src="assets/ChatGPT_Image_Feb_12__2026__03_59_30_PM-fa5ef0a1-e144-4287-a4c9-9e53732a5deb.png" alt="Queen Ashlynn and her devoted knight.">
+        </div>
+        <p class="final-message-inline" id="final-message-inline" aria-live="polite">Long live Queen Ashlynn the Radiant, and her devoted knight.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="petals" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const scenes = document.querySelectorAll('.scene');
+      const proposalPanel = document.getElementById('proposal-panel');
+      const proposalUI = document.getElementById('proposal-ui');
+      const proposalButtons = document.getElementById('proposal-buttons');
+      const btnYes = document.getElementById('btn-yes');
+      const btnNo = document.getElementById('btn-no');
+      const acceptanceView = document.getElementById('acceptance-view');
+      const finalMessageInline = document.getElementById('final-message-inline');
+      const petalsContainer = document.getElementById('petals');
+
+      const TRANSITION_MS = 700;
+      const MAX_PETALS = 18;
+      const PETAL_DURATION_MIN = 6;
+      const PETAL_DURATION_MAX = 12;
+
+      let currentScene = 1;
+      let transitioning = false;
+
+      function showScene(index) {
+        const next = Math.max(1, Math.min(4, index));
+        if (next === currentScene || transitioning) return;
+
+        transitioning = true;
+        const currentEl = document.querySelector('.scene.active');
+        const nextEl = document.querySelector('.scene[data-scene="' + next + '"]');
+
+        currentEl.classList.add('fade-out');
+        currentEl.classList.remove('active');
+
+        currentEl.addEventListener('transitionend', function onEnd() {
+          currentEl.removeEventListener('transitionend', onEnd);
+          currentEl.classList.remove('fade-out');
+          nextEl.classList.add('active');
+          currentScene = next;
+          transitioning = false;
+          if (currentScene === 4) setupProposalButtons();
+        }, { once: true });
+      }
+
+      function goNext() {
+        showScene(currentScene + 1);
+      }
+
+      scenes.forEach(function (scene) {
+        const btn = scene.querySelector('[data-next]');
+        if (btn) btn.addEventListener('click', goNext);
+      });
+
+      function randomIn(min, max) {
+        return min + Math.random() * (max - min);
+      }
+
+      function setupProposalButtons() {
+        btnYes.onclick = onYes;
+        btnNo.onmouseenter = moveNoButton;
+      }
+
+      function moveNoButton() {
+        var rect = btnNo.getBoundingClientRect();
+        var w = rect.width;
+        var h = rect.height;
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var margin = 24;
+        var maxX = Math.max(margin, vw - w - margin);
+        var maxY = Math.max(margin, vh - h - margin);
+        var x = margin + randomIn(0, maxX - margin);
+        var y = margin + randomIn(0, maxY - margin);
+        btnNo.style.position = 'fixed';
+        btnNo.style.left = x + 'px';
+        btnNo.style.top = y + 'px';
+      }
+
+      function onYes() {
+        proposalUI.style.opacity = '0';
+        proposalUI.style.pointerEvents = 'none';
+        proposalUI.style.transition = 'opacity 0.5s ease';
+        startPetals();
+        setTimeout(function () {
+          proposalUI.style.display = 'none';
+          proposalPanel.style.display = 'none';
+          acceptanceView.classList.add('visible');
+          setTimeout(function () {
+            finalMessageInline.classList.add('visible');
+          }, 600);
+        }, 500);
+      }
+
+      function startPetals() {
+        var count = 0;
+        function spawn() {
+          if (count >= MAX_PETALS) return;
+          var petal = document.createElement('div');
+          petal.className = 'petal';
+          petal.style.left = randomIn(0, 100) + '%';
+          petal.style.animationDuration = (randomIn(PETAL_DURATION_MIN, PETAL_DURATION_MAX)) + 's';
+          petal.style.transform = 'scale(' + randomIn(0.6, 1.2) + ') rotate(' + randomIn(0, 360) + 'deg)';
+          petalsContainer.appendChild(petal);
+          count++;
+          var duration = parseFloat(petal.style.animationDuration);
+          setTimeout(function () {
+            if (petal.parentNode) petal.parentNode.removeChild(petal);
+            count--;
+          }, duration * 1000);
+        }
+        var interval = setInterval(function () {
+          spawn();
+          if (count >= MAX_PETALS) clearInterval(interval);
+        }, 400);
+        setTimeout(function () { clearInterval(interval); }, 6000);
+      }
+    })();
+  </script>
+</body>
+</html>
